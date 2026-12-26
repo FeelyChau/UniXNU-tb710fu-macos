@@ -135,11 +135,10 @@ kernel_args = [
   "kt_fixed_zones=120",
   "-no_slto_panic",
   "use_contiguous_hint=0",
-  "vm_compression_limit=1572864",
   "native-source-storage=1",
   "native-ufs-root=1",
   "tb710fu-cdc=1",
-  "kc-segment-release=0",
+  "kc-segment-release=1",
   "tb710fu-root-partition=unixnu",
   "smp=1",
   "armcpu-edge=1",
@@ -156,7 +155,7 @@ kernel_args = [
   "no-lc=1",
   "timebase-hz=24000000",
   "timebase-user=1",
-  "kern.maxvnodes=65536",
+  "kern.maxvnodes=98304",
   "sched_preemption_disable_debug_mode=0",
   "interrupt-masked-debug-mode=0",
   "tb710fu-gop=1",
@@ -184,12 +183,13 @@ kernel_args = [
   "tb710fu-touch=3",
   "tb710fu-keys=1",
   "tb710fu-backlight=2",
-  "diag=1",
   "tum=g",
   "-noprogress",
   "dpu-scanout=2",
   "wifi=5",
   "bt=4",
+  "outside-bs=0",
+  "outside-splash-tail=0",
 ]
 # Do not inject text-fixup0 for dyld_shared_cache_arm64e.03+0x5de1134 on 4 KiB XNU:
 # patching 1 of 4 pages inside a 16 KiB APFS decmpfs block triggers EAUTH (error 94)
@@ -231,15 +231,17 @@ partially-occluded-display = 0
 
 [payload.adt]
 chip_id = "0x6050"
-# 8 GiB SKU: the largest contiguous free run is 0x8C0000000 + 5 GiB (docs/MEMORY_MAP_8GB.md; the
-# hardware-proven sidecar booted 4/4 with this window). scripts/check-tb710fu-memory-map.py requires
-# the window to equal that run and dts/tb710fu.dts dram-size to cover it; 6 GiB only fits the 12 GiB
-# SKU (docs/MEMORY_MAP_12GB.md: "RAM_High is only 5 GiB" on 8 GiB).
-owned_memory_size = "0x140000000"
+# 12 GiB SKU (HA2BPF9L, ro.boot.hwboardid SM8650_12+256_62, MemTotal 11838100 kB): the DarwinBoot
+# window follows the community 12 GiB recipe (v1-v19, dev12g_v19_serial_fixed; hw.memsize 10.76 GiB):
+# dram-base 0x80000000, dram-size 0xA6F600000, darwinboot-memory-size 0x26F600000 with the
+# outside-memory adoption patch and outside-bs=0 outside-splash-tail=0 boot args. The 8 GiB SKU
+# keeps 0x140000000 (docs/MEMORY_MAP_8GB.md).
+owned_memory_size = "0x26F600000"
 # scratch-data.img is a DBRDISK1 packed Data seed (82 GiB logical). With plain RAMDisk DarwinBoot
 # expands it into the window and returns Out of Resources (device, 2026-12-24); PackedRAMDisk keeps
 # it packed for the native sparse block driver.
 packed_data_ramdisk = true
 owned_memory_excluded_ranges = 64
 owned_memory_outside_ranges = 64
-owned_memory_outside_reserved = ["0xa6100000:0xf00000", "0xd0000000:0x10000"]
+# 12 GiB recipe: DBI_Dump, audio low-DRAM 64 KiB, and the high-address sliver at 0x880000000.
+owned_memory_outside_reserved = ["0xa6100000:0xf00000", "0xd0000000:0x10000", "0x880000000:0x200000"]

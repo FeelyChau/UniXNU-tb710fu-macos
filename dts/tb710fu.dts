@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
-// Lenovo TB710FU (SM8650Q-AB, 8 GiB) hardware DTS for the UniXNU ADT generator.
+// Lenovo TB710FU (SM8650Q-AB, 12 GiB SKU, ro.boot.hwboardid SM8650_12+256_62) hardware DTS
+// for the UniXNU ADT generator.
 //
 // Upstream never committed its ADT input (.local/adt/adt-input4.dtb, docs/evidence/
 // kernel-adt-fix-build.json), so this file is rebuilt from the board's own spec:
@@ -23,9 +24,12 @@
     #size-cells = <2>;
     interrupt-parent = <&gic>;
 
-    memory@8c0000000 {
+    // 12 GiB SKU (measured on HA2BPF9L: MemTotal 11838100 kB, ddr-regions region0..2).
+    // dram-base 0x80000000, dram-size 0xA6F600000 per the community 12 GiB recipe (v1-v19,
+    // dev12g_v19_serial_fixed); the 8 GiB DTS used the 0x8C0000000 + 5 GiB run instead.
+    memory@80000000 {
         device_type = "memory";
-        reg = <0x8 0xc0000000 0x1 0x40000000>;
+        reg = <0x0 0x80000000 0xa 0x6f600000>;
     };
 
     cpus {
