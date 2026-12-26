@@ -33,15 +33,17 @@ from check_payload_fat import geometry  # noqa: E402
 
 KERNEL = "EFI/UniXNU/Payloads/kernel.macho"
 CONFIG = "EFI/UniXNU/unixnu.toml"
-# Safety for the locked-bootloader install (WORK.md section 3): the slot-b UEFI menu
-# shows for MENU_TIMEOUT seconds and then returns to Android (limingerf
-# unixnu-tb710uefi action "android" = make slot a active and reset), so a macOS
-# panic-reboot never loops before the ADSP (and with it USB-C power) is back.
+# Safety for the locked-bootloader install (WORK.md section 3): the UEFI menu shows for
+# MENU_TIMEOUT seconds and then resets, so a macOS panic-reboot never loops before the
+# ADSP (with it USB-C power) is back; the slot's single retry is spent and the ABL falls
+# back to the other slot.
 MENU_TIMEOUT = 10
-MENU_EXTRA = (
-    '[[entry]]\nid = "android"\ntitle = "Android (slot A)"\ntype = "action"\naction = "android"\n'
-    '[[entry]]\nid = "edl"\ntitle = "EDL 9008"\ntype = "action"\naction = "edl"\n'
-)
+# The framework's menu (UniXNUPkg/Library/UniXNULib/Config.c) knows only the actions
+# reset / shutdown / exit / tools; "android" and "edl" are unknown there and the config
+# loader rejects the entry. The fallback for this install is therefore the ABL: the menu
+# times out into "reset", the slot's one retry is spent, and the bootloader returns to the
+# other slot (WORK.md section 3: "retry 다 쓰면 a로 돌아간다"). Nothing is injected.
+MENU_EXTRA = ""
 
 
 
@@ -59,18 +61,14 @@ def unpack_kernel(packed: bytes) -> bytes:
         raise SystemExit(f"LZMA stream decodes to {len(out)} bytes, header says {size}")
     return out
 
-def android_default(text):
+def reset_default(text):
     head = '[boot]\ntimeout = '
     start = text.index(head)
     line_end = text.index("\n", start + len(head))
     text = text[:start] + head + str(MENU_TIMEOUT) + text[line_end:]
     if 'default = "xnu"\n' not in text or 'action = "android"' in text:
         raise SystemExit("unexpected framework unixnu.toml")
-    text = text.replace('default = "xnu"\n', 'default = "android"\n', 1)
-    restart = '[[entry]]\nid = "reset"'
-    if restart not in text:
-        raise SystemExit("framework unixnu.toml has no Restart entry")
-    return text.replace(restart, MENU_EXTRA + restart, 1)
+    return text.replace('default = "xnu"\n', 'default = "reset"\n', 1)
 EPOCH = 315532800
 ENV = dict(os.environ, MTOOLS_SKIP_CHECK="1", TZ="UTC")
 
@@ -130,7 +128,7 @@ def main():
             raise SystemExit("LZMA round trip failed")
         kpath.write_bytes(packed)
         cpath = stage / CONFIG
-        config = android_default(cpath.read_text())
+        config = reset_default(cpath.read_text())
         cpath.write_text(config)
         for p in [stage, *stage.rglob("*")]:
             os.utime(p, (EPOCH, EPOCH))

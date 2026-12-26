@@ -151,7 +151,7 @@ kernel_args = [
   "aks=1",
   "aks-sls=3",
   "acm_fastsim=1",
-  "vmm-hide=adid,fairplayd,fairplaydeviceidentityd,akd",
+  "vmm-hide=adid,fairplayd,fairplaydeviceidentityd,akd,corebrightnessd,bluetoothd",
   "no-lc=1",
   "timebase-hz=24000000",
   "timebase-user=1",
@@ -188,8 +188,7 @@ kernel_args = [
   "dpu-scanout=2",
   "wifi=5",
   "bt=4",
-  "outside-bs=0",
-  "outside-splash-tail=0",
+  "tb710fu-als=1",
 ]
 # Do not inject text-fixup0 for dyld_shared_cache_arm64e.03+0x5de1134 on 4 KiB XNU:
 # patching 1 of 4 pages inside a 16 KiB APFS decmpfs block triggers EAUTH (error 94)
@@ -235,8 +234,10 @@ chip_id = "0x6050"
 # 0x80000000, dram-size 0xA6F600000 (12 GiB recipe, v1-v19). The framework's generator caps the
 # DarwinBoot window at 8 GiB (devicetree.py: "256 MiB to 8 GiB in 2 MiB steps") and the community
 # 0x26F600000 recipe needed a patched loader, so this first bootable build takes the stock ceiling
-# 0x200000000 and lets the outside-memory adoption patch (outside-bs=0 outside-splash-tail=0)
-# reclaim the rest of the high bank.
+# 0x200000000 and lets the framework's window-outside-memory-adoption patch (0c1bac3, which
+# reads only memory-outside=0 and /chosen/darwinboot-memory-outside, below the span) reclaim
+# Mid0/Mid1 and the low bank. outside-bs=0 / outside-splash-tail=0 of the v19 recipe are parsed
+# by no patch in this tree and were dropped.
 owned_memory_size = "0x200000000"
 # scratch-data.img is a DBRDISK1 packed Data seed (82 GiB logical). With plain RAMDisk DarwinBoot
 # expands it into the window and returns Out of Resources (device, 2026-12-24); PackedRAMDisk keeps
